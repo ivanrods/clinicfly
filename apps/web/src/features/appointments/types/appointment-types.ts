@@ -54,3 +54,13 @@ export interface AppointmentFilters {
   patientId?: number;
   status?: AppointmentStatus;
 }
+
+export const APPOINTMENT_STATUS_COLORS: Record<
+  AppointmentStatus,
+  'default' | 'info' | 'primary' | 'success'
+> = {
+  scheduled: 'info',
+  confirmed: 'success',
+  completed: 'primary',
+  cancelled: 'default',
+};

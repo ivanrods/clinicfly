@@ -14,8 +14,8 @@ function isTimeOrderValid(startTime: string, endTime: string): boolean {
 }
 
 export const appointmentFields = z.object({
-  patientId: z.coerce.number().int().positive('Selecione um paciente'),
-  doctorId: z.coerce.number().int().positive('Selecione um médico'),
+  patientId: z.number().int().positive('Selecione um paciente'),
+  doctorId: z.number().int().positive('Selecione um médico'),
   date: z.iso.date('Data inválida'),
   startTime: timeSchema,
   endTime: timeSchema,
