@@ -10,7 +10,8 @@ export default function HomePage() {
       </Typography>
 
       <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Área autenticada. Acesse o gerenciamento de pacientes e médicos.
+        Área autenticada. Acesse o gerenciamento de pacientes, médicos e
+        agendamentos.
       </Typography>
 
       <Stack direction="row" spacing={2}>
@@ -20,6 +21,14 @@ export default function HomePage() {
 
         <Button component={RouterLink} to={paths.doctors} variant="outlined">
           Médicos
+        </Button>
+
+        <Button
+          component={RouterLink}
+          to={paths.appointments}
+          variant="outlined"
+        >
+          Agendamentos
         </Button>
       </Stack>
     </Box>

@@ -9,6 +9,7 @@ import { NotFoundPage } from '../pages/not-found-page';
 import HomePage from '../pages/home-page';
 import { patientRoutes } from '../features/patients';
 import { doctorRoutes } from '../features/doctors';
+import { appointmentRoutes } from '../features/appointments';
 
 export const router = createBrowserRouter([
   {
@@ -51,6 +52,7 @@ export const router = createBrowserRouter([
               { index: true, element: <HomePage /> },
               ...patientRoutes,
               ...doctorRoutes,
+              ...appointmentRoutes,
             ],
           },
         ],
