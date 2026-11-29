@@ -1,6 +1,9 @@
 import Patient from './patient';
 import Doctor from './doctor';
 import Appointment from './appointment';
+import MedicalRecord from './medical-record';
+
+// Appointment Associations
 
 Patient.hasMany(Appointment, {
   foreignKey: 'patientId',
@@ -20,4 +23,33 @@ Doctor.hasMany(Appointment, {
 Appointment.belongsTo(Doctor, {
   foreignKey: 'doctorId',
   as: 'doctor',
+});
+
+// MedicalRecord Associations
+
+Patient.hasMany(MedicalRecord, {
+  foreignKey: 'patientId',
+  as: 'medicalRecords',
+});
+MedicalRecord.belongsTo(Patient, {
+  foreignKey: 'patientId',
+  as: 'patient',
+});
+
+Doctor.hasMany(MedicalRecord, {
+  foreignKey: 'doctorId',
+  as: 'medicalRecords',
+});
+MedicalRecord.belongsTo(Doctor, {
+  foreignKey: 'doctorId',
+  as: 'doctor',
+});
+
+Appointment.hasMany(MedicalRecord, {
+  foreignKey: 'appointmentId',
+  as: 'medicalRecord',
+});
+MedicalRecord.belongsTo(Appointment, {
+  foreignKey: 'appointmentId',
+  as: 'appointment',
 });
