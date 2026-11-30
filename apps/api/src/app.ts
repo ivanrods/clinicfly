@@ -6,6 +6,7 @@ import patientRoutes from './modules/patients/routes/patient-routes';
 import { errorMiddleware } from './shared/middlewares/error-middleware';
 import { doctorRoutes } from './modules/doctors';
 import { appointmentRoutes } from './modules/appointments';
+import { medicalRecordRoutes } from './modules/medical-records';
 import './shared/database/models/associations';
 
 const app = express();
@@ -16,7 +17,7 @@ app.use(authRoutes);
 app.use('/patients', patientRoutes);
 app.use('/doctors', doctorRoutes);
 app.use('/appointments', appointmentRoutes);
-
+app.use('/medical-records', medicalRecordRoutes);
 app.use(errorMiddleware);
 
 app.listen(3000, () => {
