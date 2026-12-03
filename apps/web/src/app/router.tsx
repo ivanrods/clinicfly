@@ -10,6 +10,7 @@ import HomePage from '../pages/home-page';
 import { patientRoutes } from '../features/patients';
 import { doctorRoutes } from '../features/doctors';
 import { appointmentRoutes } from '../features/appointments';
+import { medicalRecordRoutes } from '../features/medical-records';
 
 export const router = createBrowserRouter([
   {
@@ -53,6 +54,7 @@ export const router = createBrowserRouter([
               ...patientRoutes,
               ...doctorRoutes,
               ...appointmentRoutes,
+              ...medicalRecordRoutes,
             ],
           },
         ],

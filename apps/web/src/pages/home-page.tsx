@@ -10,11 +10,11 @@ export default function HomePage() {
       </Typography>
 
       <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Área autenticada. Acesse o gerenciamento de pacientes, médicos e
-        agendamentos.
+        Área autenticada. Acesse o gerenciamento de pacientes, médicos,
+        agendamentos e prontuários.
       </Typography>
 
-      <Stack direction="row" spacing={2}>
+      <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
         <Button component={RouterLink} to={paths.patients} variant="contained">
           Pacientes
         </Button>
@@ -29,6 +29,14 @@ export default function HomePage() {
           variant="outlined"
         >
           Agendamentos
+        </Button>
+
+        <Button
+          component={RouterLink}
+          to={paths.medicalRecords}
+          variant="outlined"
+        >
+          Prontuários
         </Button>
       </Stack>
     </Box>
