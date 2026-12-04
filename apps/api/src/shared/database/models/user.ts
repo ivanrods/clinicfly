@@ -1,11 +1,13 @@
 import sequelize from '../../config/database';
 import { DataTypes, Model } from 'sequelize';
+import { USER_ROLES, type UserRole } from '../../auth/roles';
 
 class User extends Model {
   declare id: number;
   declare name: string;
   declare email: string;
   declare password: string;
+  declare role: UserRole;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
 }
@@ -29,6 +31,11 @@ User.init(
     password: {
       type: DataTypes.STRING,
       allowNull: false,
+    },
+    role: {
+      type: DataTypes.ENUM(...USER_ROLES),
+      allowNull: false,
+      defaultValue: 'RECEPTIONIST',
     },
   },
   {

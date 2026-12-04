@@ -2,6 +2,19 @@ import Patient from './patient';
 import Doctor from './doctor';
 import Appointment from './appointment';
 import MedicalRecord from './medical-record';
+import User from './user';
+
+// User-Doctor Associations
+
+User.hasOne(Doctor, {
+  foreignKey: 'userId',
+  as: 'doctorProfile',
+});
+
+Doctor.belongsTo(User, {
+  foreignKey: 'userId',
+  as: 'user',
+});
 
 // Appointment Associations
 
