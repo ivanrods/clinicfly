@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
+import jwt, { type SignOptions } from 'jsonwebtoken';
 import { AppError } from '../../../shared/errors/app-error';
 import type { AuthUser } from '../../../shared/types/auth';
 import AuthRepository from '../repository/auth-repository';
@@ -48,7 +48,10 @@ class authService {
       ...(doctorId !== undefined ? { doctorId } : {}),
     };
 
-    const token = jwt.sign(payload, secret, { expiresIn: '1h' });
+    const expiresIn = (process.env.JWT_EXPIRES_IN ??
+      '1h') as SignOptions['expiresIn'];
+
+    const token = jwt.sign(payload, secret, { expiresIn });
 
     return {
       user: {
