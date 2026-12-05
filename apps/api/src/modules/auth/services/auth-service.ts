@@ -1,6 +1,9 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { AppError } from '../../../shared/errors/app-error';
+import type { AuthUser } from '../../../shared/types/auth';
 import AuthRepository from '../repository/auth-repository';
+import type { LoginResultDTO } from '../dto/login-dto';
 
 class authService {
   private authRepository: AuthRepository;
@@ -8,42 +11,56 @@ class authService {
   constructor() {
     this.authRepository = new AuthRepository();
   }
-  async login(email: string, password: string) {
+
+  async login(email: string, password: string): Promise<LoginResultDTO> {
     const user = await this.authRepository.findUserByEmail(email);
     if (!user) {
-      throw new Error('User not found');
+      throw new AppError('E-mail ou senha inválidos', 401);
     }
+
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
-      throw new Error('Invalid password');
+      throw new AppError('E-mail ou senha inválidos', 401);
     }
+
     const secret = process.env.JWT_SECRET;
     if (!secret) {
-      throw new Error('JWT secret is not defined');
+      throw new AppError('JWT secret is not defined', 500);
     }
-    const token = jwt.sign(
-      { id: user.id, email: user.email },
-      secret || 'default_secret',
-      { expiresIn: '1h' },
-    );
-    return { user: { id: user.id, name: user.name, email: user.email }, token };
-  }
 
-  async register(name: string, email: string, password: string) {
-    const existingUser = await this.authRepository.findUserByEmail(email);
-    if (existingUser) {
-      throw new Error('User already exists');
-    }
-    const hashedPassword = await bcrypt.hash(password, 10);
+    let doctorId: number | undefined;
 
-    const newUser = await this.authRepository.createUser({
-      name,
-      email,
-      password: hashedPassword,
-    });
-    {
-      return { id: newUser.id, name: newUser.name, email: newUser.email };
+    if (user.role === 'DOCTOR') {
+      const doctor = await this.authRepository.findDoctorByUserId(user.id);
+      if (!doctor) {
+        throw new AppError(
+          'Usuário médico sem vínculo com cadastro de médico',
+          403,
+        );
+      }
+      doctorId = doctor.id;
     }
+
+    const payload: AuthUser = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      ...(doctorId !== undefined ? { doctorId } : {}),
+    };
+
+    const token = jwt.sign(payload, secret, { expiresIn: '1h' });
+
+    return {
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        ...(doctorId !== undefined ? { doctorId } : {}),
+      },
+      token,
+    };
   }
 }
+
 export default new authService();
