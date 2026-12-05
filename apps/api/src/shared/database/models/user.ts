@@ -1,15 +1,24 @@
 import sequelize from '../../config/database';
-import { DataTypes, Model } from 'sequelize';
+import {
+  CreationOptional,
+  DataTypes,
+  InferAttributes,
+  InferCreationAttributes,
+  Model,
+} from 'sequelize';
 import { USER_ROLES, type UserRole } from '../../auth/roles';
 
-class User extends Model {
-  declare id: number;
+class User extends Model<
+  InferAttributes<User>,
+  InferCreationAttributes<User>
+> {
+  declare id: CreationOptional<number>;
   declare name: string;
   declare email: string;
   declare password: string;
-  declare role: UserRole;
-  declare readonly createdAt: Date;
-  declare readonly updatedAt: Date;
+  declare role: CreationOptional<UserRole>;
+  declare readonly createdAt: CreationOptional<Date>;
+  declare readonly updatedAt: CreationOptional<Date>;
 }
 
 User.init(
@@ -36,6 +45,14 @@ User.init(
       type: DataTypes.ENUM(...USER_ROLES),
       allowNull: false,
       defaultValue: 'RECEPTIONIST',
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
     },
   },
   {
