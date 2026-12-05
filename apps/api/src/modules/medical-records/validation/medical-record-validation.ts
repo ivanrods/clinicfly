@@ -22,7 +22,9 @@ const medicalRecordEditableFields = z.object({
 const medicalRecordFields = medicalRecordEditableFields.extend({
   appointmentId: z.coerce.number().int().positive(),
   patientId: z.coerce.number().int().positive(),
-  doctorId: z.coerce.number().int().positive(),
+  // O médico autenticado define o doctorId no service. Quando enviado,
+  // precisa coincidir com o médico logado.
+  doctorId: z.coerce.number().int().positive().optional(),
 });
 
 export const createMedicalRecordSchema = medicalRecordFields;

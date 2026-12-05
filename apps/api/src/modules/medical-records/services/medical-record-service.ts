@@ -1,10 +1,14 @@
 import type Appointment from '../../../shared/database/models/appointment';
 import type MedicalRecord from '../../../shared/database/models/medical-record';
 import { AppError } from '../../../shared/errors/app-error';
+import type { AuthUser } from '../../../shared/types/auth';
 import AppointmentRepository from '../../appointments/repository/appointment-repository';
 import DoctorRepository from '../../doctors/repository/doctor-repository';
 import PatientRepository from '../../patients/repository/patient-repository';
-import type { CreateMedicalRecordDTO } from '../dto/create-medical-record-dto';
+import type {
+  CreateMedicalRecordDTO,
+  CreateMedicalRecordInputDTO,
+} from '../dto/create-medical-record-dto';
 import type { UpdateMedicalRecordDTO } from '../dto/update-medical-record-dto';
 import MedicalRecordRepository, {
   type ListMedicalRecordsFilters,
@@ -18,19 +22,53 @@ class MedicalRecordService {
     private readonly doctorRepository: DoctorRepository,
   ) {}
 
-  async getMedicalRecordById(id: number): Promise<MedicalRecord | null> {
-    return this.medicalRecordRepository.findMedicalRecordById(id);
+  async getMedicalRecordById(
+    id: number,
+    actor: AuthUser,
+  ): Promise<MedicalRecord | null> {
+    const medicalRecord =
+      await this.medicalRecordRepository.findMedicalRecordById(id);
+
+    if (!medicalRecord) {
+      return null;
+    }
+
+    this.ensureDoctorOwnsMedicalRecord(actor, medicalRecord.doctorId);
+
+    return medicalRecord;
   }
 
   async getAllMedicalRecords(
-    filters: ListMedicalRecordsFilters = {},
+    filters: ListMedicalRecordsFilters,
+    actor: AuthUser,
   ): Promise<MedicalRecord[]> {
-    return this.medicalRecordRepository.findAllMedicalRecords(filters);
+    return this.medicalRecordRepository.findAllMedicalRecords({
+      ...filters,
+      doctorId: this.requireDoctorId(actor),
+    });
   }
 
   async createMedicalRecord(
-    medicalRecordData: CreateMedicalRecordDTO,
+    medicalRecordInput: CreateMedicalRecordInputDTO,
+    actor: AuthUser,
   ): Promise<MedicalRecord> {
+    const actorDoctorId = this.requireDoctorId(actor);
+
+    if (
+      medicalRecordInput.doctorId !== undefined &&
+      medicalRecordInput.doctorId !== actorDoctorId
+    ) {
+      throw new AppError(
+        'Médico não corresponde ao usuário autenticado',
+        403,
+      );
+    }
+
+    const medicalRecordData: CreateMedicalRecordDTO = {
+      ...medicalRecordInput,
+      doctorId: actorDoctorId,
+    };
+
     const appointment = await this.ensureAppointmentExists(
       medicalRecordData.appointmentId,
     );
@@ -54,6 +92,7 @@ class MedicalRecordService {
   async updateMedicalRecord(
     id: number,
     updateData: UpdateMedicalRecordDTO,
+    actor: AuthUser,
   ): Promise<MedicalRecord | null> {
     const medicalRecord =
       await this.medicalRecordRepository.findMedicalRecordById(id);
@@ -62,12 +101,43 @@ class MedicalRecordService {
       return null;
     }
 
+    this.ensureDoctorOwnsMedicalRecord(actor, medicalRecord.doctorId);
+
     // Apenas texto é editável; FKs são imutáveis por decisão de negócio
     return this.medicalRecordRepository.updateMedicalRecord(id, updateData);
   }
 
-  async deleteMedicalRecord(id: number): Promise<boolean> {
+  async deleteMedicalRecord(id: number, actor: AuthUser): Promise<boolean> {
+    const medicalRecord =
+      await this.medicalRecordRepository.findMedicalRecordById(id);
+
+    if (!medicalRecord) {
+      return false;
+    }
+
+    this.ensureDoctorOwnsMedicalRecord(actor, medicalRecord.doctorId);
+
     return this.medicalRecordRepository.deleteMedicalRecord(id);
+  }
+
+  private requireDoctorId(actor: AuthUser): number {
+    if (actor.doctorId === undefined) {
+      throw new AppError(
+        'Usuário médico sem vínculo com cadastro de médico',
+        403,
+      );
+    }
+
+    return actor.doctorId;
+  }
+
+  private ensureDoctorOwnsMedicalRecord(
+    actor: AuthUser,
+    recordDoctorId: number,
+  ): void {
+    if (recordDoctorId !== this.requireDoctorId(actor)) {
+      throw new AppError('Acesso negado a prontuário de outro médico', 403);
+    }
   }
 
   private async ensureAppointmentExists(

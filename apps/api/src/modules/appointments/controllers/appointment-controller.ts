@@ -11,7 +11,10 @@ import {
 class AppointmentController {
   async getAll(req: Request, res: Response) {
     const filters = listAppointmentsQuerySchema.parse(req.query);
-    const appointments = await appointmentService.getAllAppointments(filters);
+    const appointments = await appointmentService.getAllAppointments(
+      filters,
+      req.user!,
+    );
 
     return res
       .status(200)
@@ -22,8 +25,10 @@ class AppointmentController {
 
   async getById(req: Request, res: Response) {
     const appointmentId = appointmentIdSchema.parse(req.params.id);
-    const appointment =
-      await appointmentService.getAppointmentById(appointmentId);
+    const appointment = await appointmentService.getAppointmentById(
+      appointmentId,
+      req.user!,
+    );
 
     if (!appointment) {
       return res.status(404).json({ message: 'Agendamento não encontrado' });
@@ -46,6 +51,7 @@ class AppointmentController {
     const appointment = await appointmentService.updateAppointment(
       appointmentId,
       data,
+      req.user!,
     );
     if (!appointment) {
       return res.status(404).json({ message: 'Agendamento não encontrado' });

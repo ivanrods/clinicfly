@@ -1,5 +1,6 @@
 import type Appointment from '../../../shared/database/models/appointment';
 import { AppError } from '../../../shared/errors/app-error';
+import type { AuthUser } from '../../../shared/types/auth';
 import DoctorRepository from '../../doctors/repository/doctor-repository';
 import PatientRepository from '../../patients/repository/patient-repository';
 import type { CreateAppointmentDTO } from '../dto/create-appointment-dto';
@@ -15,14 +16,33 @@ class AppointmentService {
     private readonly doctorRepository: DoctorRepository,
   ) {}
 
-  async getAppointmentById(appointmentId: number): Promise<Appointment | null> {
-    return this.appointmentRepository.findAppointmentById(appointmentId);
+  async getAppointmentById(
+    appointmentId: number,
+    actor: AuthUser,
+  ): Promise<Appointment | null> {
+    const appointment =
+      await this.appointmentRepository.findAppointmentById(appointmentId);
+
+    if (!appointment) {
+      return null;
+    }
+
+    this.ensureActorCanAccessAppointment(actor, appointment.doctorId);
+
+    return appointment;
   }
 
   async getAllAppointments(
-    filters: ListAppointmentsFilters = {},
+    filters: ListAppointmentsFilters,
+    actor: AuthUser,
   ): Promise<Appointment[]> {
-    return this.appointmentRepository.findAllAppointments(filters);
+    const scopedFilters = { ...filters };
+
+    if (actor.role === 'DOCTOR') {
+      scopedFilters.doctorId = this.requireDoctorId(actor);
+    }
+
+    return this.appointmentRepository.findAllAppointments(scopedFilters);
   }
 
   async createAppointment(
@@ -46,6 +66,7 @@ class AppointmentService {
   async updateAppointment(
     appointmentId: number,
     updateData: UpdateAppointmentDTO,
+    actor: AuthUser,
   ): Promise<Appointment | null> {
     const appointment =
       await this.appointmentRepository.findAppointmentById(appointmentId);
@@ -54,36 +75,88 @@ class AppointmentService {
       return null;
     }
 
+    this.ensureActorCanAccessAppointment(actor, appointment.doctorId);
+
+    const dataToUpdate =
+      actor.role === 'DOCTOR'
+        ? this.filterDoctorUpdateData(updateData)
+        : updateData;
+
     if (
-      updateData.patientId !== undefined &&
-      updateData.patientId !== appointment.patientId
+      dataToUpdate.patientId !== undefined &&
+      dataToUpdate.patientId !== appointment.patientId
     ) {
-      await this.ensurePatientExists(updateData.patientId);
+      await this.ensurePatientExists(dataToUpdate.patientId);
     }
 
     if (
-      updateData.doctorId !== undefined &&
-      updateData.doctorId !== appointment.doctorId
+      dataToUpdate.doctorId !== undefined &&
+      dataToUpdate.doctorId !== appointment.doctorId
     ) {
-      await this.ensureDoctorExists(updateData.doctorId);
+      await this.ensureDoctorExists(dataToUpdate.doctorId);
     }
 
     await this.ensureNoConflict({
-      doctorId: updateData.doctorId ?? appointment.doctorId,
-      date: updateData.date ?? appointment.date,
-      startTime: updateData.startTime ?? appointment.startTime,
-      endTime: updateData.endTime ?? appointment.endTime,
+      doctorId: dataToUpdate.doctorId ?? appointment.doctorId,
+      date: dataToUpdate.date ?? appointment.date,
+      startTime: dataToUpdate.startTime ?? appointment.startTime,
+      endTime: dataToUpdate.endTime ?? appointment.endTime,
       ignoreId: appointmentId,
     });
 
     return this.appointmentRepository.updateAppointment(
       appointmentId,
-      updateData,
+      dataToUpdate,
     );
   }
 
   async deleteAppointment(appointmentId: number): Promise<boolean> {
     return this.appointmentRepository.deleteAppointment(appointmentId);
+  }
+
+  private requireDoctorId(actor: AuthUser): number {
+    if (actor.doctorId === undefined) {
+      throw new AppError(
+        'Usuário médico sem vínculo com cadastro de médico',
+        403,
+      );
+    }
+
+    return actor.doctorId;
+  }
+
+  private ensureActorCanAccessAppointment(
+    actor: AuthUser,
+    appointmentDoctorId: number,
+  ): void {
+    if (actor.role !== 'DOCTOR') {
+      return;
+    }
+
+    if (appointmentDoctorId !== this.requireDoctorId(actor)) {
+      throw new AppError('Acesso negado a agendamento de outro médico', 403);
+    }
+  }
+
+  private filterDoctorUpdateData(
+    updateData: UpdateAppointmentDTO,
+  ): UpdateAppointmentDTO {
+    const allowedFields: (keyof UpdateAppointmentDTO)[] = ['status', 'notes'];
+    const disallowedFields = Object.keys(updateData).filter(
+      (field) => !allowedFields.includes(field as keyof UpdateAppointmentDTO),
+    );
+
+    if (disallowedFields.length > 0) {
+      throw new AppError(
+        'Médico só pode atualizar status e observações do agendamento',
+        403,
+      );
+    }
+
+    return {
+      ...(updateData.status !== undefined && { status: updateData.status }),
+      ...(updateData.notes !== undefined && { notes: updateData.notes }),
+    };
   }
 
   private async ensurePatientExists(patientId: number): Promise<void> {
