@@ -30,6 +30,7 @@ export function parseApiError(
       };
     }
 
+    const status = error.response.status;
     const data = error.response.data;
     const fieldErrors: Record<string, string> = {};
 
@@ -39,8 +40,15 @@ export function parseApiError(
       }
     }
 
+    const fallbackMessage =
+      status === 403
+        ? 'Você não tem permissão para esta ação.'
+        : status === 401
+          ? 'Sua sessão expirou. Faça login novamente.'
+          : fallback;
+
     return {
-      message: data?.message ?? fallback,
+      message: data?.message ?? fallbackMessage,
       fieldErrors,
     };
   }
