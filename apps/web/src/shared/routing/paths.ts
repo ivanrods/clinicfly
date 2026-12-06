@@ -1,8 +1,9 @@
 export const paths = {
   home: '/',
   login: '/login',
-  register: '/register',
   dashboard: '/dashboard',
+  users: '/users',
+  userDetails: (id: string | number) => `/users/${id}`,
   patients: '/patients',
   patientDetails: (id: string | number) => `/patients/${id}`,
   doctors: '/doctors',

@@ -1,22 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Alert,
-  Box,
-  Button,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { useForm } from 'react-hook-form';
-import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getApiErrorMessage } from '../../../shared/api/errors';
-import { paths } from '../../../shared/routing/paths';
+import { getRedirectPathForRole } from '../../../shared/routing/role-access';
 import { useLogin } from '../hooks/use-login';
 import { loginSchema, type LoginFormValues } from '../schemas/auth-schema';
 
 interface LocationState {
   from?: { pathname?: string };
-  registered?: boolean;
 }
 
 export default function LoginPage() {
@@ -37,8 +29,12 @@ export default function LoginPage() {
 
   async function onSubmit(values: LoginFormValues) {
     try {
-      await login(values);
-      navigate(state.from?.pathname ?? paths.home, { replace: true });
+      const data = await login(values);
+      const destination = getRedirectPathForRole(
+        data.user.role,
+        state.from?.pathname,
+      );
+      navigate(destination, { replace: true });
     } catch (error) {
       setError('root', { message: getApiErrorMessage(error) });
     }
@@ -54,12 +50,6 @@ export default function LoginPage() {
       <Typography variant="h4" gutterBottom>
         Faça seu login
       </Typography>
-
-      {state.registered && (
-        <Alert severity="success" sx={{ mb: 2 }}>
-          Cadastro realizado com sucesso. Faça login.
-        </Alert>
-      )}
 
       {errors.root?.message && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -95,10 +85,6 @@ export default function LoginPage() {
           disabled={isPending}
         >
           {isPending ? 'Entrando...' : 'Entrar'}
-        </Button>
-
-        <Button component={RouterLink} to={paths.register} variant="text">
-          Criar conta
         </Button>
       </Stack>
     </Box>

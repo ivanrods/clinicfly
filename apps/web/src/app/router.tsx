@@ -4,6 +4,7 @@ import { AuthLayout } from './layouts/auth-layout';
 import { RootLayout } from './layouts/root-layout';
 import { ProtectedRoute } from '../shared/routing/protected-route';
 import { PublicOnlyRoute } from '../shared/routing/public-only-route';
+import { RequireRole } from '../shared/routing/require-role';
 import { RouteErrorPage } from '../shared/routing/route-error-page';
 import { NotFoundPage } from '../pages/not-found-page';
 import HomePage from '../pages/home-page';
@@ -17,7 +18,6 @@ export const router = createBrowserRouter([
     element: <RootLayout />,
     errorElement: <RouteErrorPage />,
     children: [
-      // Rotas públicas (mas bloqueadas para quem já está logado)
       {
         element: <PublicOnlyRoute />,
         children: [
@@ -31,19 +31,11 @@ export const router = createBrowserRouter([
                     Component: m.default,
                   })),
               },
-              {
-                path: 'register',
-                lazy: () =>
-                  import('../features/auth/pages/register-page').then((m) => ({
-                    Component: m.default,
-                  })),
-              },
             ],
           },
         ],
       },
 
-      // Rotas privadas
       {
         element: <ProtectedRoute />,
         children: [
@@ -51,16 +43,35 @@ export const router = createBrowserRouter([
             element: <AppLayout />,
             children: [
               { index: true, element: <HomePage /> },
-              ...patientRoutes,
-              ...doctorRoutes,
-              ...appointmentRoutes,
-              ...medicalRecordRoutes,
+
+              {
+                element: (
+                  <RequireRole roles={['ADMIN', 'RECEPTIONIST', 'DOCTOR']} />
+                ),
+                children: [...patientRoutes],
+              },
+
+              {
+                element: <RequireRole roles={['ADMIN']} />,
+                children: [...doctorRoutes],
+              },
+
+              {
+                element: (
+                  <RequireRole roles={['ADMIN', 'RECEPTIONIST', 'DOCTOR']} />
+                ),
+                children: [...appointmentRoutes],
+              },
+
+              {
+                element: <RequireRole roles={['DOCTOR']} />,
+                children: [...medicalRecordRoutes],
+              },
             ],
           },
         ],
       },
 
-      // 404 real, não redirect silencioso
       { path: '*', element: <NotFoundPage /> },
     ],
   },
