@@ -1,15 +1,28 @@
 const TOKEN_KEY = 'clinicfly.auth.token';
 const USER_KEY = 'clinicfly.auth.user';
 
+export type UserRole = 'ADMIN' | 'RECEPTIONIST' | 'DOCTOR';
+
+export const USER_ROLES = ['ADMIN', 'RECEPTIONIST', 'DOCTOR'] as const;
+
 export interface SessionUser {
   id: number;
   name: string;
   email: string;
+  role: UserRole;
+  doctorId?: number | null;
 }
 
 export interface AuthSession {
   token: string;
   user: SessionUser;
+}
+
+function isUserRole(value: unknown): value is UserRole {
+  return (
+    typeof value === 'string' &&
+    (USER_ROLES as readonly string[]).includes(value)
+  );
 }
 
 function isSessionUser(value: unknown): value is SessionUser {
@@ -18,11 +31,16 @@ function isSessionUser(value: unknown): value is SessionUser {
   }
 
   const user = value as Record<string, unknown>;
+  const doctorId = user.doctorId;
+  const hasValidDoctorId =
+    doctorId === undefined || doctorId === null || typeof doctorId === 'number';
 
   return (
     typeof user.id === 'number' &&
     typeof user.name === 'string' &&
-    typeof user.email === 'string'
+    typeof user.email === 'string' &&
+    isUserRole(user.role) &&
+    hasValidDoctorId
   );
 }
 
@@ -35,8 +53,17 @@ function readUser(): SessionUser | null {
 
   try {
     const parsed: unknown = JSON.parse(raw);
-    return isSessionUser(parsed) ? parsed : null;
+
+    if (!isSessionUser(parsed)) {
+      localStorage.removeItem(USER_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+      return null;
+    }
+
+    return parsed;
   } catch {
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
     return null;
   }
 }
@@ -58,7 +85,11 @@ export const tokenStorage = {
     const token = localStorage.getItem(TOKEN_KEY);
     const user = readUser();
 
-    return token && user ? { token, user } : null;
+    if (!token || !user) {
+      return null;
+    }
+
+    return { token, user };
   },
   setSession: (session: AuthSession): void => {
     localStorage.setItem(TOKEN_KEY, session.token);

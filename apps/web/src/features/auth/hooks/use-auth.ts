@@ -17,10 +17,18 @@ export function useAuth() {
     gcTime: Infinity,
   });
 
+  const user = session?.user ?? null;
+  const role = user?.role ?? null;
+
   return {
     session,
-    user: session?.user ?? null,
+    user,
+    role,
+    doctorId: user?.doctorId ?? null,
     isAuthenticated: session !== null,
+    isAdmin: role === 'ADMIN',
+    isReceptionist: role === 'RECEPTIONIST',
+    isDoctor: role === 'DOCTOR',
     isLoading,
   };
 }
