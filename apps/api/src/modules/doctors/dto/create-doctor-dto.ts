@@ -4,4 +4,5 @@ export interface CreateDoctorDTO {
   specialty: string;
   phone?: string | null;
   email: string;
+  userId?: number | null;
 }

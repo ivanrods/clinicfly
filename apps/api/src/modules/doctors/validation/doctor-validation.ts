@@ -9,6 +9,7 @@ export const createDoctorSchema = z.object({
     .regex(/^\d{10,11}$/)
     .nullish(),
   email: z.email(),
+  userId: z.coerce.number().int().positive().nullish(),
 });
 
 export const updateDoctorSchema = createDoctorSchema

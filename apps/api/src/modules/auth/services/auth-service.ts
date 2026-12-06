@@ -38,6 +38,9 @@ class authService {
           403,
         );
       }
+      if (!doctor.isActive) {
+        throw new AppError('Médico inativo', 403);
+      }
       doctorId = doctor.id;
     }
 

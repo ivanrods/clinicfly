@@ -26,6 +26,10 @@ class DoctorRepository {
     return Doctor.findOne({ where: { email } });
   }
 
+  async findDoctorByUserId(userId: number): Promise<Doctor | null> {
+    return Doctor.findOne({ where: { userId } });
+  }
+
   async updateDoctor(
     id: number,
     updateData: UpdateDoctorDTO,

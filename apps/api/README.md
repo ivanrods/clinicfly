@@ -83,6 +83,20 @@ npm run test:run	# testes (uma execução)
 Um usuário `DOCTOR` precisa estar vinculado a um cadastro em `doctors`
 (`doctors.userId`) para acessar agenda/prontuários.
 
+### Vincular usuário médico
+
+1. Crie o usuário com role `DOCTOR` em `POST /users`.
+2. Vincule ao cadastro de médico com `PATCH /doctors/:id`:
+
+```json
+{ "userId": 7 }
+```
+
+Só é possível vincular usuários com role `DOCTOR` que ainda não estejam
+vinculados a outro médico. Para desvincular, envie `{ "userId": null }`.
+Médicos inativos não conseguem fazer login nem continuar usando tokens já
+emitidos.
+
 ## Endpoints
 
 - `POST /login`

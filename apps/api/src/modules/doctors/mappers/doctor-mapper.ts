@@ -4,6 +4,7 @@ import type { DoctorResponseDTO } from '../dto/doctor-response-dto';
 export function toDoctorResponse(doctor: Doctor): DoctorResponseDTO {
   return {
     id: doctor.id,
+    userId: doctor.userId,
     name: doctor.name,
     crm: doctor.crm,
     specialty: doctor.specialty,

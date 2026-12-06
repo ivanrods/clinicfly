@@ -1,6 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt, { type JwtPayload } from 'jsonwebtoken';
 import { isUserRole } from '../auth/roles';
+import User from '../database/models/user';
+import Doctor from '../database/models/doctor';
 import { AppError } from '../errors/app-error';
 import type { AuthUser } from '../types/auth';
 
@@ -19,7 +21,7 @@ function isAuthPayload(payload: string | JwtPayload): payload is AuthPayload {
   );
 }
 
-const authMiddleware = (
+const authMiddleware = async (
   req: Request,
   _res: Response,
   next: NextFunction,
@@ -30,27 +32,55 @@ const authMiddleware = (
     return next(new AppError('No token provided', 401));
   }
 
+  let decoded: string | JwtPayload;
+
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET as string);
-
-    if (!isAuthPayload(decoded)) {
-      return next(new AppError('Invalid token', 401));
-    }
-
-    const authUser: AuthUser = {
-      id: decoded.id,
-      email: decoded.email,
-      role: decoded.role,
-      ...(typeof decoded.doctorId === 'number'
-        ? { doctorId: decoded.doctorId }
-        : {}),
-    };
-
-    req.user = authUser;
-    next();
+    decoded = jwt.verify(token, process.env.JWT_SECRET as string);
   } catch {
     return next(new AppError('Invalid token', 401));
   }
+
+  if (!isAuthPayload(decoded)) {
+    return next(new AppError('Invalid token', 401));
+  }
+
+  const user = await User.findByPk(decoded.id);
+
+  if (!user || user.email !== decoded.email || user.role !== decoded.role) {
+    return next(new AppError('Invalid token', 401));
+  }
+
+  let doctorId: number | undefined;
+
+  if (user.role === 'DOCTOR') {
+    const doctor = await Doctor.findOne({ where: { userId: user.id } });
+
+    if (!doctor) {
+      return next(
+        new AppError('Usuário médico sem vínculo com cadastro de médico', 403),
+      );
+    }
+
+    if (!doctor.isActive) {
+      return next(new AppError('Médico inativo', 403));
+    }
+
+    if (doctor.id !== decoded.doctorId) {
+      return next(new AppError('Invalid token', 401));
+    }
+
+    doctorId = doctor.id;
+  }
+
+  const authUser: AuthUser = {
+    id: user.id,
+    email: user.email,
+    role: user.role,
+    ...(doctorId !== undefined ? { doctorId } : {}),
+  };
+
+  req.user = authUser;
+  return next();
 };
 
 export default authMiddleware;

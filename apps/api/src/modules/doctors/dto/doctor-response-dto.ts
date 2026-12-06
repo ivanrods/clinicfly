@@ -1,5 +1,6 @@
 export interface DoctorResponseDTO {
   id: number;
+  userId: number | null;
   name: string;
   crm: string;
   specialty: string;
