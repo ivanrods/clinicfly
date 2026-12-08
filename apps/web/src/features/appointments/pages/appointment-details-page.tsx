@@ -3,6 +3,7 @@ import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { parseApiError } from '../../../shared/api/errors';
 import { paths } from '../../../shared/routing/paths';
+import { useAuth } from '../../auth/hooks/use-auth';
 import { AppointmentDeleteDialog } from '../components/appointment-delete-dialog';
 import { AppointmentDetailsCard } from '../components/appointment-details-card';
 import { AppointmentFormDialog } from '../components/appointment-form-dialog';
@@ -12,6 +13,8 @@ import { useDeleteAppointment } from '../hooks/use-delete-appointment';
 export default function AppointmentDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { isAdmin, isReceptionist, isDoctor } = useAuth();
+  const canManageAppointments = isAdmin || isReceptionist;
 
   const appointmentId = Number(id);
   const isValidId = Number.isInteger(appointmentId) && appointmentId > 0;
@@ -101,14 +104,14 @@ export default function AppointmentDetailsPage() {
           sx={{ alignSelf: 'flex-start' }}
           onClick={() => navigate(paths.appointments)}
         >
-          Voltar
+          {isDoctor ? 'Voltar para minha agenda' : 'Voltar para agendamentos'}
         </Button>
 
         <AppointmentDetailsCard
           appointment={appointment}
           isDeleting={deleteMutation.isPending}
           onEdit={() => setEditOpen(true)}
-          onDelete={() => setDeleteOpen(true)}
+          onDelete={canManageAppointments ? () => setDeleteOpen(true) : undefined}
         />
       </Stack>
 
@@ -118,14 +121,16 @@ export default function AppointmentDetailsPage() {
         onClose={() => setEditOpen(false)}
       />
 
-      <AppointmentDeleteDialog
-        open={isDeleteOpen}
-        appointmentId={appointment.id}
-        isPending={deleteMutation.isPending}
-        error={deleteError}
-        onClose={closeDeleteDialog}
-        onConfirm={confirmDelete}
-      />
+      {canManageAppointments && (
+        <AppointmentDeleteDialog
+          open={isDeleteOpen}
+          appointmentId={appointment.id}
+          isPending={deleteMutation.isPending}
+          error={deleteError}
+          onClose={closeDeleteDialog}
+          onConfirm={confirmDelete}
+        />
+      )}
     </>
   );
 }

@@ -12,6 +12,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { parseApiError } from '../../../shared/api/errors';
 import { paths } from '../../../shared/routing/paths';
+import { useAuth } from '../../auth/hooks/use-auth';
 import { useDoctors } from '../../doctors/hooks/use-doctors';
 import { usePatients } from '../../patients/hooks/use-patients';
 import { AppointmentDeleteDialog } from '../components/appointment-delete-dialog';
@@ -29,6 +30,8 @@ import {
 
 export default function AppointmentListPage() {
   const navigate = useNavigate();
+  const { isAdmin, isReceptionist, isDoctor } = useAuth();
+  const canManageAppointments = isAdmin || isReceptionist;
 
   const [filters, setFilters] = useState<AppointmentFilters>({});
   const [search, setSearch] = useState('');
@@ -44,7 +47,7 @@ export default function AppointmentListPage() {
     isError,
     error,
   } = useAppointments(filters);
-  const { data: doctors = [] } = useDoctors();
+  const { data: doctors = [] } = useDoctors(false, canManageAppointments);
   const { data: patients = [] } = usePatients();
   const deleteMutation = useDeleteAppointment();
 
@@ -115,7 +118,9 @@ export default function AppointmentListPage() {
             alignItems: { xs: 'stretch', sm: 'center' },
           }}
         >
-          <Typography variant="h4">Agendamentos</Typography>
+          <Typography variant="h4">
+            {isDoctor ? 'Minha Agenda' : 'Agendamentos'}
+          </Typography>
 
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <Button
@@ -127,9 +132,11 @@ export default function AppointmentListPage() {
               Limpar filtros
             </Button>
 
-            <Button variant="contained" onClick={() => setCreateOpen(true)}>
-              Novo agendamento
-            </Button>
+            {canManageAppointments && (
+              <Button variant="contained" onClick={() => setCreateOpen(true)}>
+                Novo agendamento
+              </Button>
+            )}
           </Stack>
         </Stack>
 
@@ -187,26 +194,28 @@ export default function AppointmentListPage() {
             }
           />
 
-          <TextField
-            select
-            label="Médico"
-            fullWidth
-            value={filters.doctorId ?? ''}
-            onChange={(event) =>
-              updateFilters({
-                doctorId: event.target.value
-                  ? Number(event.target.value)
-                  : undefined,
-              })
-            }
-          >
-            <MenuItem value="">Todos</MenuItem>
-            {doctors.map((doctor) => (
-              <MenuItem key={doctor.id} value={doctor.id}>
-                {doctor.name}
-              </MenuItem>
-            ))}
-          </TextField>
+          {canManageAppointments && (
+            <TextField
+              select
+              label="Médico"
+              fullWidth
+              value={filters.doctorId ?? ''}
+              onChange={(event) =>
+                updateFilters({
+                  doctorId: event.target.value
+                    ? Number(event.target.value)
+                    : undefined,
+                })
+              }
+            >
+              <MenuItem value="">Todos</MenuItem>
+              {doctors.map((doctor) => (
+                <MenuItem key={doctor.id} value={doctor.id}>
+                  {doctor.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
 
           <TextField
             select
@@ -263,20 +272,26 @@ export default function AppointmentListPage() {
             navigate(paths.appointmentDetails(appointment.id))
           }
           onEdit={(appointment) => setEditingAppointment(appointment)}
-          onDelete={(appointment) => setDeletingAppointment(appointment)}
+          onDelete={
+            canManageAppointments
+              ? (appointment) => setDeletingAppointment(appointment)
+              : undefined
+          }
           isDeletingId={
             deleteMutation.isPending ? (deleteMutation.variables ?? null) : null
           }
         />
       </Stack>
 
-      <AppointmentFormDialog
-        open={isCreateOpen}
-        onClose={() => setCreateOpen(false)}
-        onSaved={(appointment) =>
-          navigate(paths.appointmentDetails(appointment.id))
-        }
-      />
+      {canManageAppointments && (
+        <AppointmentFormDialog
+          open={isCreateOpen}
+          onClose={() => setCreateOpen(false)}
+          onSaved={(appointment) =>
+            navigate(paths.appointmentDetails(appointment.id))
+          }
+        />
+      )}
 
       <AppointmentFormDialog
         open={Boolean(editingAppointment)}
@@ -284,14 +299,16 @@ export default function AppointmentListPage() {
         onClose={() => setEditingAppointment(null)}
       />
 
-      <AppointmentDeleteDialog
-        open={Boolean(deletingAppointment)}
-        appointmentId={deletingAppointment?.id}
-        isPending={deleteMutation.isPending}
-        error={deleteError}
-        onClose={closeDeleteDialog}
-        onConfirm={confirmDelete}
-      />
+      {canManageAppointments && (
+        <AppointmentDeleteDialog
+          open={Boolean(deletingAppointment)}
+          appointmentId={deletingAppointment?.id}
+          isPending={deleteMutation.isPending}
+          error={deleteError}
+          onClose={closeDeleteDialog}
+          onConfirm={confirmDelete}
+        />
+      )}
     </>
   );
 }

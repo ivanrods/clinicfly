@@ -6,6 +6,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { useAuth } from '../../auth/hooks/use-auth';
 import { useDoctors } from '../../doctors/hooks/use-doctors';
 import { usePatients } from '../../patients/hooks/use-patients';
 import { useCreateAppointment } from '../hooks/use-create-appointment';
@@ -48,12 +49,16 @@ export function AppointmentFormDialog({
 }: AppointmentFormDialogProps) {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const { isDoctor } = useAuth();
   const createMutation = useCreateAppointment();
   const updateMutation = useUpdateAppointment();
-  const { data: patients = [] } = usePatients();
-  const { data: doctors = [] } = useDoctors();
 
   const isEditing = Boolean(appointment);
+  const restrictToStatusAndNotes = isDoctor && isEditing;
+
+  const { data: patients = [] } = usePatients(!restrictToStatusAndNotes);
+  const { data: doctors = [] } = useDoctors(false, !restrictToStatusAndNotes);
+
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   const doctorOptions =
@@ -62,13 +67,50 @@ export function AppointmentFormDialog({
       ? [appointment.doctor, ...doctors]
       : doctors;
 
+  const patientOptions =
+    appointment?.patient &&
+    !patients.some((patient) => patient.id === appointment.patientId)
+      ? [appointment.patient, ...patients]
+      : patients;
+
   async function handleSubmit(values: AppointmentFormValues) {
-    const saved = appointment
-      ? await updateMutation.mutateAsync({
-          id: appointment.id,
-          payload: values,
-        })
-      : await createMutation.mutateAsync(values);
+    if (appointment) {
+      const payload = restrictToStatusAndNotes
+        ? {
+            status: values.status,
+            notes: values.notes,
+          }
+        : {
+            patientId: values.patientId,
+            doctorId: values.doctorId,
+            date: values.date,
+            startTime: values.startTime,
+            endTime: values.endTime,
+            status: values.status,
+            reason: values.reason,
+            notes: values.notes,
+          };
+
+      const saved = await updateMutation.mutateAsync({
+        id: appointment.id,
+        payload,
+      });
+
+      onSaved?.(saved);
+      onClose();
+      return;
+    }
+
+    const saved = await createMutation.mutateAsync({
+      patientId: values.patientId,
+      doctorId: values.doctorId,
+      date: values.date,
+      startTime: values.startTime,
+      endTime: values.endTime,
+      status: values.status,
+      reason: values.reason,
+      notes: values.notes,
+    });
 
     onSaved?.(saved);
     onClose();
@@ -90,11 +132,12 @@ export function AppointmentFormDialog({
         <Box sx={{ pt: 1 }}>
           <AppointmentForm
             key={appointment?.id ?? 'new'}
-            patients={patients}
+            patients={patientOptions}
             doctors={doctorOptions}
             defaultValues={toFormValues(appointment)}
             submitLabel={isEditing ? 'Salvar' : 'Agendar'}
             isSubmitting={isPending}
+            restrictToStatusAndNotes={restrictToStatusAndNotes}
             onSubmit={handleSubmit}
             onCancel={onClose}
           />

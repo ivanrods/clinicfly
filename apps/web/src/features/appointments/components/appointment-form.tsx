@@ -31,6 +31,7 @@ interface AppointmentFormProps {
   defaultValues?: Partial<AppointmentFormValues>;
   submitLabel?: string;
   isSubmitting?: boolean;
+  restrictToStatusAndNotes?: boolean;
   onSubmit: (values: AppointmentFormValues) => void | Promise<void>;
   onCancel?: () => void;
 }
@@ -41,6 +42,7 @@ export function AppointmentForm({
   defaultValues,
   submitLabel = 'Salvar',
   isSubmitting = false,
+  restrictToStatusAndNotes = false,
   onSubmit,
   onCancel,
 }: AppointmentFormProps) {
@@ -100,11 +102,22 @@ export function AppointmentForm({
           <Alert severity="error">{errors.root.message}</Alert>
         )}
 
+        {restrictToStatusAndNotes && (
+          <Alert severity="info">
+            Como médico, você pode atualizar apenas o status e as observações da
+            consulta.
+          </Alert>
+        )}
+
         <Controller
           name="patientId"
           control={control}
           render={({ field, fieldState }) => (
-            <FormControl fullWidth error={Boolean(fieldState.error)}>
+            <FormControl
+              fullWidth
+              error={Boolean(fieldState.error)}
+              disabled={restrictToStatusAndNotes}
+            >
               <InputLabel id="appointment-patient-label">Paciente</InputLabel>
               <Select
                 {...field}
@@ -120,6 +133,13 @@ export function AppointmentForm({
                     {patient.name}
                   </MenuItem>
                 ))}
+                {restrictToStatusAndNotes &&
+                  field.value &&
+                  !patients.some((p) => p.id === field.value) && (
+                    <MenuItem value={field.value}>
+                      Paciente #{field.value}
+                    </MenuItem>
+                  )}
               </Select>
               <FormHelperText>{fieldState.error?.message}</FormHelperText>
             </FormControl>
@@ -130,7 +150,11 @@ export function AppointmentForm({
           name="doctorId"
           control={control}
           render={({ field, fieldState }) => (
-            <FormControl fullWidth error={Boolean(fieldState.error)}>
+            <FormControl
+              fullWidth
+              error={Boolean(fieldState.error)}
+              disabled={restrictToStatusAndNotes}
+            >
               <InputLabel id="appointment-doctor-label">Médico</InputLabel>
               <Select
                 {...field}
@@ -146,6 +170,11 @@ export function AppointmentForm({
                     {doctor.name} — {doctor.specialty}
                   </MenuItem>
                 ))}
+                {restrictToStatusAndNotes &&
+                  field.value &&
+                  !doctors.some((d) => d.id === field.value) && (
+                    <MenuItem value={field.value}>Médico #{field.value}</MenuItem>
+                  )}
               </Select>
               <FormHelperText>{fieldState.error?.message}</FormHelperText>
             </FormControl>
@@ -159,6 +188,7 @@ export function AppointmentForm({
           slotProps={{ inputLabel: { shrink: true } }}
           error={Boolean(errors.date)}
           helperText={errors.date?.message}
+          disabled={restrictToStatusAndNotes}
           {...register('date')}
         />
 
@@ -170,6 +200,7 @@ export function AppointmentForm({
             slotProps={{ inputLabel: { shrink: true } }}
             error={Boolean(errors.startTime)}
             helperText={errors.startTime?.message}
+            disabled={restrictToStatusAndNotes}
             {...register('startTime')}
           />
 
@@ -180,6 +211,7 @@ export function AppointmentForm({
             slotProps={{ inputLabel: { shrink: true } }}
             error={Boolean(errors.endTime)}
             helperText={errors.endTime?.message}
+            disabled={restrictToStatusAndNotes}
             {...register('endTime')}
           />
         </Stack>
@@ -215,6 +247,7 @@ export function AppointmentForm({
           error={Boolean(errors.reason)}
           helperText={errors.reason?.message}
           slotProps={{ htmlInput: { maxLength: 500 } }}
+          disabled={restrictToStatusAndNotes}
           {...register('reason')}
         />
 
