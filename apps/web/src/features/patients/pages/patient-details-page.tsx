@@ -3,6 +3,7 @@ import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { parseApiError } from '../../../shared/api/errors';
 import { paths } from '../../../shared/routing/paths';
+import { useAuth } from '../../auth/hooks/use-auth';
 import { PatientDeleteDialog } from '../components/patient-delete-dialog';
 import { PatientDetailsCard } from '../components/patient-details-card';
 import { PatientFormDialog } from '../components/patient-form-dialog';
@@ -12,6 +13,8 @@ import { usePatient } from '../hooks/use-patient';
 export default function PatientDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { isAdmin, isReceptionist } = useAuth();
+  const canManagePatients = isAdmin || isReceptionist;
 
   const patientId = Number(id);
   const isValidId = Number.isInteger(patientId) && patientId > 0;
@@ -107,25 +110,29 @@ export default function PatientDetailsPage() {
         <PatientDetailsCard
           patient={patient}
           isDeleting={deleteMutation.isPending}
-          onEdit={() => setEditOpen(true)}
-          onDelete={() => setDeleteOpen(true)}
+          onEdit={canManagePatients ? () => setEditOpen(true) : undefined}
+          onDelete={canManagePatients ? () => setDeleteOpen(true) : undefined}
         />
       </Stack>
 
-      <PatientFormDialog
-        open={isEditOpen}
-        patient={patient}
-        onClose={() => setEditOpen(false)}
-      />
+      {canManagePatients && (
+        <>
+          <PatientFormDialog
+            open={isEditOpen}
+            patient={patient}
+            onClose={() => setEditOpen(false)}
+          />
 
-      <PatientDeleteDialog
-        open={isDeleteOpen}
-        patientName={patient.name}
-        isPending={deleteMutation.isPending}
-        error={deleteError}
-        onClose={closeDeleteDialog}
-        onConfirm={confirmDelete}
-      />
+          <PatientDeleteDialog
+            open={isDeleteOpen}
+            patientName={patient.name}
+            isPending={deleteMutation.isPending}
+            error={deleteError}
+            onClose={closeDeleteDialog}
+            onConfirm={confirmDelete}
+          />
+        </>
+      )}
     </>
   );
 }

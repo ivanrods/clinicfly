@@ -11,6 +11,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { parseApiError } from '../../../shared/api/errors';
 import { paths } from '../../../shared/routing/paths';
+import { useAuth } from '../../auth/hooks/use-auth';
 import { PatientDeleteDialog } from '../components/patient-delete-dialog';
 import { PatientFormDialog } from '../components/patient-form-dialog';
 import { PatientTable } from '../components/patient-table';
@@ -20,6 +21,8 @@ import type { Patient } from '../types/patient-types';
 
 export default function PatientListPage() {
   const navigate = useNavigate();
+  const { isAdmin, isReceptionist } = useAuth();
+  const canManagePatients = isAdmin || isReceptionist;
 
   const [search, setSearch] = useState('');
   const [isCreateOpen, setCreateOpen] = useState(false);
@@ -91,9 +94,11 @@ export default function PatientListPage() {
         >
           <Typography variant="h4">Pacientes</Typography>
 
-          <Button variant="contained" onClick={() => setCreateOpen(true)}>
-            Novo paciente
-          </Button>
+          {canManagePatients && (
+            <Button variant="contained" onClick={() => setCreateOpen(true)}>
+              Novo paciente
+            </Button>
+          )}
         </Stack>
 
         <TextField
@@ -108,36 +113,48 @@ export default function PatientListPage() {
           onView={(patient) =>
             navigate(paths.patientDetails(String(patient.id)))
           }
-          onEdit={(patient) => setEditingPatient(patient)}
-          onDelete={(patient) => setDeletingPatient(patient)}
+          onEdit={
+            canManagePatients
+              ? (patient) => setEditingPatient(patient)
+              : undefined
+          }
+          onDelete={
+            canManagePatients
+              ? (patient) => setDeletingPatient(patient)
+              : undefined
+          }
           isDeletingId={
             deleteMutation.isPending ? (deleteMutation.variables ?? null) : null
           }
         />
       </Stack>
 
-      <PatientFormDialog
-        open={isCreateOpen}
-        onClose={() => setCreateOpen(false)}
-        onSaved={(patient) =>
-          navigate(paths.patientDetails(String(patient.id)))
-        }
-      />
+      {canManagePatients && (
+        <>
+          <PatientFormDialog
+            open={isCreateOpen}
+            onClose={() => setCreateOpen(false)}
+            onSaved={(patient) =>
+              navigate(paths.patientDetails(String(patient.id)))
+            }
+          />
 
-      <PatientFormDialog
-        open={Boolean(editingPatient)}
-        patient={editingPatient}
-        onClose={() => setEditingPatient(null)}
-      />
+          <PatientFormDialog
+            open={Boolean(editingPatient)}
+            patient={editingPatient}
+            onClose={() => setEditingPatient(null)}
+          />
 
-      <PatientDeleteDialog
-        open={Boolean(deletingPatient)}
-        patientName={deletingPatient?.name}
-        isPending={deleteMutation.isPending}
-        error={deleteError}
-        onClose={closeDeleteDialog}
-        onConfirm={confirmDelete}
-      />
+          <PatientDeleteDialog
+            open={Boolean(deletingPatient)}
+            patientName={deletingPatient?.name}
+            isPending={deleteMutation.isPending}
+            error={deleteError}
+            onClose={closeDeleteDialog}
+            onConfirm={confirmDelete}
+          />
+        </>
+      )}
     </>
   );
 }
