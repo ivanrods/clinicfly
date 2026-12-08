@@ -44,9 +44,7 @@ export function UserForm({
     setError,
     formState: { errors, isSubmitting: isFormSubmitting },
   } = useForm<UserFormValues>({
-    resolver: zodResolver(
-      isEditing ? editUserFormSchema : createUserFormSchema,
-    ),
+    resolver: zodResolver(isEditing ? editUserFormSchema : createUserFormSchema),
     defaultValues: {
       name: '',
       email: '',
@@ -118,7 +116,7 @@ export function UserForm({
         <TextField
           label="Senha"
           type="password"
-          autoComplete={isEditing ? 'new-password' : 'new-password'}
+          autoComplete="new-password"
           fullWidth
           error={Boolean(errors.password)}
           helperText={

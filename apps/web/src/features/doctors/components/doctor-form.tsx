@@ -3,13 +3,19 @@ import {
   Alert,
   Box,
   Button,
+  FormControl,
   FormControlLabel,
+  FormHelperText,
+  InputLabel,
+  MenuItem,
+  Select,
   Stack,
   Switch,
   TextField,
 } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
 import { parseApiError } from '../../../shared/api/errors';
+import type { User } from '../../users/types/user-types';
 import {
   doctorFormSchema,
   type DoctorFormValues,
@@ -20,6 +26,7 @@ interface DoctorFormProps {
   showActiveToggle?: boolean;
   submitLabel?: string;
   isSubmitting?: boolean;
+  userOptions?: User[];
   onSubmit: (values: DoctorFormValues) => void | Promise<void>;
   onCancel?: () => void;
 }
@@ -29,6 +36,7 @@ export function DoctorForm({
   showActiveToggle = false,
   submitLabel = 'Salvar',
   isSubmitting = false,
+  userOptions = [],
   onSubmit,
   onCancel,
 }: DoctorFormProps) {
@@ -47,6 +55,7 @@ export function DoctorForm({
       phone: '',
       email: '',
       isActive: true,
+      userId: null,
       ...defaultValues,
     },
   });
@@ -132,6 +141,39 @@ export function DoctorForm({
           error={Boolean(errors.email)}
           helperText={errors.email?.message}
           {...register('email')}
+        />
+
+        <Controller
+          name="userId"
+          control={control}
+          render={({ field, fieldState }) => (
+            <FormControl fullWidth error={Boolean(fieldState.error)}>
+              <InputLabel id="doctor-user-link-label">
+                Usuário vinculado (login)
+              </InputLabel>
+              <Select
+                {...field}
+                labelId="doctor-user-link-label"
+                label="Usuário vinculado (login)"
+                value={field.value ?? ''}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  field.onChange(value === '' ? null : Number(value));
+                }}
+              >
+                <MenuItem value="">Sem vínculo</MenuItem>
+                {userOptions.map((user) => (
+                  <MenuItem key={user.id} value={user.id}>
+                    {user.name} ({user.email})
+                  </MenuItem>
+                ))}
+              </Select>
+              <FormHelperText>
+                {fieldState.error?.message ??
+                  'Opcional. Vincule um usuário com papel DOCTOR para permitir acesso ao sistema.'}
+              </FormHelperText>
+            </FormControl>
+          )}
         />
 
         {showActiveToggle && (

@@ -27,6 +27,18 @@ function formatDateTime(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('pt-BR');
 }
 
+function getUserLinkLabel(doctor: Doctor): string {
+  if (doctor.user) {
+    return `${doctor.user.name} (${doctor.user.email})`;
+  }
+
+  if (doctor.userId) {
+    return `Usuário #${doctor.userId}`;
+  }
+
+  return 'Sem vínculo';
+}
+
 interface DetailItemProps {
   label: string;
   value: string;
@@ -113,6 +125,10 @@ export function DoctorDetailsCard({
         <DetailItem label="Especialidade" value={doctor.specialty} />
         <DetailItem label="Telefone" value={formatPhone(doctor.phone)} />
         <DetailItem label="E-mail" value={doctor.email} />
+        <DetailItem
+          label="Usuário vinculado"
+          value={getUserLinkLabel(doctor)}
+        />
         <DetailItem
           label="Situação"
           value={doctor.isActive ? 'Ativo' : 'Inativo'}

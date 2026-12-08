@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   Box,
   Dialog,
@@ -6,6 +7,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { useUsers } from '../../users/hooks/use-users';
 import { useCreateDoctor } from '../hooks/use-create-doctor';
 import { useUpdateDoctor } from '../hooks/use-update-doctor';
 import type { DoctorFormValues } from '../schemas/doctor-schema';
@@ -21,7 +23,9 @@ interface DoctorFormDialogProps {
 
 function toFormValues(doctor?: Doctor | null): Partial<DoctorFormValues> {
   if (!doctor) {
-    return {};
+    return {
+      userId: null,
+    };
   }
 
   return {
@@ -31,6 +35,7 @@ function toFormValues(doctor?: Doctor | null): Partial<DoctorFormValues> {
     phone: doctor.phone ?? '',
     email: doctor.email,
     isActive: doctor.isActive,
+    userId: doctor.userId ?? null,
   };
 }
 
@@ -44,17 +49,41 @@ export function DoctorFormDialog({
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const createMutation = useCreateDoctor();
   const updateMutation = useUpdateDoctor();
+  const { data: users = [] } = useUsers();
 
   const isEditing = Boolean(doctor);
   const isPending = createMutation.isPending || updateMutation.isPending;
 
+  const userOptions = useMemo(() => {
+    return users.filter((user) => {
+      if (user.role !== 'DOCTOR') {
+        return false;
+      }
+
+      // Mostra usuários DOCTOR sem vínculo, ou o usuário já vinculado a este médico.
+      return user.doctorId == null || user.doctorId === doctor?.id;
+    });
+  }, [users, doctor?.id]);
+
   async function handleSubmit(values: DoctorFormValues) {
+    const payload = {
+      name: values.name,
+      crm: values.crm,
+      specialty: values.specialty,
+      phone: values.phone,
+      email: values.email,
+      userId: values.userId ?? null,
+    };
+
     const saved = doctor
       ? await updateMutation.mutateAsync({
           id: doctor.id,
-          payload: values,
+          payload: {
+            ...payload,
+            isActive: values.isActive,
+          },
         })
-      : await createMutation.mutateAsync(values);
+      : await createMutation.mutateAsync(payload);
 
     onSaved?.(saved);
     onClose();
@@ -78,6 +107,7 @@ export function DoctorFormDialog({
             showActiveToggle={isEditing}
             submitLabel={isEditing ? 'Salvar' : 'Cadastrar'}
             isSubmitting={isPending}
+            userOptions={userOptions}
             onSubmit={handleSubmit}
             onCancel={onClose}
           />

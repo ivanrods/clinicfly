@@ -28,6 +28,7 @@ export const createDoctorSchema = z.object({
     )
     .optional(),
   email: z.email('Informe um e-mail válido'),
+  userId: z.number().int().positive().nullable().optional(),
 });
 
 export const doctorFormSchema = createDoctorSchema.extend({

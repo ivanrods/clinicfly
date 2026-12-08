@@ -37,6 +37,18 @@ function formatPhone(value: string | null): string {
   return value;
 }
 
+function getUserLinkLabel(doctor: Doctor): string {
+  if (doctor.user) {
+    return `${doctor.user.name} (${doctor.user.email})`;
+  }
+
+  if (doctor.userId) {
+    return `Usuário #${doctor.userId}`;
+  }
+
+  return 'Sem vínculo';
+}
+
 interface DoctorTableProps {
   doctors: Doctor[];
   onView?: (doctor: Doctor) => void;
@@ -54,7 +66,7 @@ export function DoctorTable({
 }: DoctorTableProps) {
   return (
     <TableContainer component={Paper} variant="outlined">
-      <Table sx={{ minWidth: 980 }}>
+      <Table sx={{ minWidth: 1120 }}>
         <TableHead>
           <TableRow>
             <TableCell>Nome</TableCell>
@@ -62,6 +74,7 @@ export function DoctorTable({
             <TableCell>Especialidade</TableCell>
             <TableCell>Telefone</TableCell>
             <TableCell>E-mail</TableCell>
+            <TableCell>Vínculo de usuário</TableCell>
             <TableCell>Status</TableCell>
             <TableCell align="right">Ações</TableCell>
           </TableRow>
@@ -70,7 +83,7 @@ export function DoctorTable({
         <TableBody>
           {doctors.length === 0 && (
             <TableRow>
-              <TableCell colSpan={7} align="center">
+              <TableCell colSpan={8} align="center">
                 Nenhum médico encontrado.
               </TableCell>
             </TableRow>
@@ -83,6 +96,7 @@ export function DoctorTable({
               <TableCell>{doctor.specialty}</TableCell>
               <TableCell>{formatPhone(doctor.phone)}</TableCell>
               <TableCell>{doctor.email}</TableCell>
+              <TableCell>{getUserLinkLabel(doctor)}</TableCell>
               <TableCell>
                 <Chip
                   size="small"

@@ -12,6 +12,7 @@ import { patientRoutes } from '../features/patients';
 import { doctorRoutes } from '../features/doctors';
 import { appointmentRoutes } from '../features/appointments';
 import { medicalRecordRoutes } from '../features/medical-records';
+import { userRoutes } from '../features/users';
 
 export const router = createBrowserRouter([
   {
@@ -43,6 +44,11 @@ export const router = createBrowserRouter([
             element: <AppLayout />,
             children: [
               { index: true, element: <HomePage /> },
+
+              {
+                element: <RequireRole roles={['ADMIN']} />,
+                children: [...userRoutes],
+              },
 
               {
                 element: (

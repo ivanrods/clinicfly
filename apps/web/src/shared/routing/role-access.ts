@@ -10,7 +10,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 export function getDefaultPathForRole(role: UserRole): string {
   switch (role) {
     case 'ADMIN':
-      return paths.home;
+      return paths.users;
     case 'RECEPTIONIST':
       return paths.patients;
     case 'DOCTOR':
