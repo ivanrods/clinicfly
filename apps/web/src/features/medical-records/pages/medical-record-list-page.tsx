@@ -14,7 +14,6 @@ import { parseApiError } from '../../../shared/api/errors';
 import { paths } from '../../../shared/routing/paths';
 import { useAppointments } from '../../appointments/hooks/use-appointments';
 import type { Appointment } from '../../appointments/types/appointment-types';
-import { useDoctors } from '../../doctors/hooks/use-doctors';
 import { usePatients } from '../../patients/hooks/use-patients';
 import { MedicalRecordDeleteDialog } from '../components/medical-record-delete-dialog';
 import { MedicalRecordFormDialog } from '../components/medical-record-form-dialog';
@@ -46,7 +45,6 @@ export default function MedicalRecordListPage() {
     isError,
     error,
   } = useMedicalRecords(filters);
-  const { data: doctors = [] } = useDoctors();
   const { data: patients = [] } = usePatients();
   const { data: appointments = [] } = useAppointments();
   const deleteMutation = useDeleteMedicalRecord();
@@ -176,32 +174,11 @@ export default function MedicalRecordListPage() {
             gridTemplateColumns: {
               xs: '1fr',
               sm: 'repeat(2, 1fr)',
-              md: 'repeat(4, 1fr)',
+              md: 'repeat(3, 1fr)',
             },
             gap: 2,
           }}
         >
-          <TextField
-            select
-            label="Médico"
-            fullWidth
-            value={filters.doctorId ?? ''}
-            onChange={(event) =>
-              updateFilters({
-                doctorId: event.target.value
-                  ? Number(event.target.value)
-                  : undefined,
-              })
-            }
-          >
-            <MenuItem value="">Todos</MenuItem>
-            {doctors.map((doctor) => (
-              <MenuItem key={doctor.id} value={doctor.id}>
-                {doctor.name}
-              </MenuItem>
-            ))}
-          </TextField>
-
           <TextField
             select
             label="Paciente"

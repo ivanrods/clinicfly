@@ -125,7 +125,6 @@ export function MedicalRecordFormDialog({
     const saved = await createMutation.mutateAsync({
       appointmentId: selectedAppointment.id,
       patientId: selectedAppointment.patientId,
-      doctorId: selectedAppointment.doctorId,
       chiefComplaint: values.chiefComplaint,
       diagnosis: values.diagnosis,
       notes: values.notes,
