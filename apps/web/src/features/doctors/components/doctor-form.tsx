@@ -158,7 +158,8 @@ export function DoctorForm({
                 value={field.value ?? ''}
                 onChange={(event) => {
                   const value = event.target.value;
-                  field.onChange(value === '' ? null : Number(value));
+                  const normalized = String(value);
+                  field.onChange(normalized === '' ? null : Number(normalized));
                 }}
               >
                 <MenuItem value="">Sem vínculo</MenuItem>

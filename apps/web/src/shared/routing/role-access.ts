@@ -17,6 +17,7 @@ export function getDefaultPathForRole(role: UserRole): string {
       return paths.appointments;
     default: {
       const _exhaustive: never = role;
+      void _exhaustive;
       return paths.home;
     }
   }
