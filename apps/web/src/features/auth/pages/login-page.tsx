@@ -1,5 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  InputAdornment,
+  Paper,
+  TextField,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import {
+  LocalHospital as LocalHospitalIcon,
+  Mail as MailIcon,
+  Lock as PasswordIcon,
+  Send as SendIcon,
+} from '@mui/icons-material';
 import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getApiErrorMessage } from '../../../shared/api/errors';
@@ -12,6 +29,8 @@ interface LocationState {
 }
 
 export default function LoginPage() {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
   const location = useLocation();
   const state = (location.state ?? {}) as LocationState;
@@ -41,52 +60,147 @@ export default function LoginPage() {
   }
 
   return (
-    <Box
-      component="form"
-      onSubmit={handleSubmit(onSubmit)}
-      noValidate
-      sx={{ maxWidth: 400, mx: 'auto', mt: 8, p: 3 }}
-    >
-      <Typography variant="h4" gutterBottom>
-        Faça seu login
-      </Typography>
-
-      {errors.root?.message && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {errors.root.message}
-        </Alert>
-      )}
-
-      <Stack spacing={2}>
-        <TextField
-          label="E-mail"
-          type="email"
-          autoComplete="email"
-          fullWidth
-          error={Boolean(errors.email)}
-          helperText={errors.email?.message}
-          {...register('email')}
-        />
-
-        <TextField
-          label="Senha"
-          type="password"
-          autoComplete="current-password"
-          fullWidth
-          error={Boolean(errors.password)}
-          helperText={errors.password?.message}
-          {...register('password')}
-        />
-
-        <Button
-          type="submit"
-          variant="contained"
-          size="large"
-          disabled={isPending}
+    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          width: '100%',
+          maxWidth: isMobile ? '100%' : '40%',
+          p: 4,
+        }}
+      >
+        <Paper
+          elevation={0}
+          sx={{
+            width: '100%',
+            maxWidth: 400,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            alignItems: 'center',
+            bgcolor: 'transparent',
+          }}
         >
-          {isPending ? 'Entrando...' : 'Entrar'}
-        </Button>
-      </Stack>
+          <Box>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 1,
+              }}
+            >
+              <LocalHospitalIcon fontSize="large" color="primary" />
+              <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
+                ClinicFly
+              </Typography>
+            </Box>
+            <Typography variant="body1" sx={{ textAlign: 'center' }} color="text.secondary">
+              Gestão clínica simples e eficiente
+            </Typography>
+          </Box>
+
+          <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
+            Faça seu login
+          </Typography>
+
+          {errors.root?.message && (
+            <Alert severity="error" sx={{ width: '100%' }}>
+              {errors.root.message}
+            </Alert>
+          )}
+
+          <Box
+            component="form"
+            sx={{ display: 'flex', flexDirection: 'column', width: '100%', gap: 2 }}
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+          >
+            <TextField
+              type="email"
+              placeholder="E-mail"
+              error={Boolean(errors.email)}
+              helperText={errors.email?.message}
+              fullWidth
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <MailIcon />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+              {...register('email')}
+            />
+
+            <TextField
+              type="password"
+              placeholder="Senha"
+              error={Boolean(errors.password)}
+              helperText={errors.password?.message}
+              fullWidth
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <PasswordIcon />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+              {...register('password')}
+            />
+
+            <Button
+              type="submit"
+              size="large"
+              variant="contained"
+              fullWidth
+              endIcon={
+                isPending ? (
+                  <CircularProgress color="inherit" size={20} />
+                ) : (
+                  <SendIcon />
+                )
+              }
+              disabled={isPending}
+              sx={{ fontWeight: 600 }}
+            >
+              Entrar
+            </Button>
+          </Box>
+        </Paper>
+      </Box>
+
+      {!isMobile && (
+        <Box
+          sx={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            bgcolor: 'primary.main',
+            color: 'primary.contrastText',
+            flexDirection: 'column',
+            gap: 2,
+            p: 6,
+          }}
+        >
+          <LocalHospitalIcon sx={{ fontSize: 120, opacity: 0.9 }} />
+          <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
+            ClinicFly
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{ opacity: 0.9, textAlign: 'center', maxWidth: 360 }}
+          >
+            Organize pacientes, consultas e prontuários em um só lugar.
+          </Typography>
+        </Box>
+      )}
     </Box>
   );
 }
