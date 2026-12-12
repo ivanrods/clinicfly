@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
+import {
+  Alert,
+  Button,
+  LinearProgress,
+  Stack,
+} from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { parseApiError } from '../../../shared/api/errors';
 import { paths } from '../../../shared/routing/paths';
@@ -59,11 +64,7 @@ export default function UserDetailsPage() {
   }
 
   if (isLoading) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <LinearProgress aria-label="Carregando..." variant="query" />;
   }
 
   if (isError) {

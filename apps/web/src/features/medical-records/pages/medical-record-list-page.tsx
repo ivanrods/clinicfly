@@ -3,7 +3,7 @@ import {
   Alert,
   Box,
   Button,
-  CircularProgress,
+  LinearProgress,
   MenuItem,
   Stack,
   TextField,
@@ -128,11 +128,7 @@ export default function MedicalRecordListPage() {
   }
 
   if (isLoading) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <LinearProgress aria-label="Carregando..." variant="query" />;
   }
 
   if (isError) {

@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   Alert,
-  Box,
   Button,
-  CircularProgress,
+  LinearProgress,
   Stack,
   TextField,
   Typography,
@@ -69,11 +68,7 @@ export default function UserListPage() {
   }
 
   if (isLoading) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-        <CircularProgress />
-      </Box>
-    );
+    return <LinearProgress aria-label="Carregando..." variant="query" />;
   }
 
   if (isError) {
