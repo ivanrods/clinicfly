@@ -97,7 +97,11 @@ export default function LoginPage() {
                 ClinicFly
               </Typography>
             </Box>
-            <Typography variant="body1" sx={{ textAlign: 'center' }} color="text.secondary">
+            <Typography
+              variant="body1"
+              sx={{ textAlign: 'center' }}
+              color="text.secondary"
+            >
               Gestão clínica simples e eficiente
             </Typography>
           </Box>
@@ -114,13 +118,19 @@ export default function LoginPage() {
 
           <Box
             component="form"
-            sx={{ display: 'flex', flexDirection: 'column', width: '100%', gap: 2 }}
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              width: '100%',
+              gap: 2,
+            }}
             onSubmit={handleSubmit(onSubmit)}
             noValidate
           >
             <TextField
               type="email"
               placeholder="E-mail"
+              autoComplete="email"
               error={Boolean(errors.email)}
               helperText={errors.email?.message}
               fullWidth
@@ -132,6 +142,7 @@ export default function LoginPage() {
                     </InputAdornment>
                   ),
                 },
+                htmlInput: { 'aria-label': 'E-mail' },
               }}
               {...register('email')}
             />
@@ -139,6 +150,7 @@ export default function LoginPage() {
             <TextField
               type="password"
               placeholder="Senha"
+              autoComplete="current-password"
               error={Boolean(errors.password)}
               helperText={errors.password?.message}
               fullWidth
@@ -150,6 +162,7 @@ export default function LoginPage() {
                     </InputAdornment>
                   ),
                 },
+                htmlInput: { 'aria-label': 'Senha' },
               }}
               {...register('password')}
             />

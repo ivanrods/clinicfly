@@ -45,6 +45,7 @@ O monorepo usa **npm workspaces**, portanto as dependências são instaladas uma
 - **Validação de conflito de horário** por médico, impedindo agendamentos sobrepostos.
 - **Prontuários médicos** vinculados a um agendamento, com acesso restrito ao médico responsável.
 - **Interface responsiva** construída com Material UI, formulários validados com Zod e cache de dados com TanStack Query.
+- **Segurança da API** com Helmet, CORS restrito, rate limiting, limite de payload e sanitização de entrada.
 
 ## Stack tecnológica
 
@@ -154,11 +155,13 @@ VITE_API_URL=/api
 | `JWT_SECRET`     | Sim              | —                       | Segredo usado para assinar e validar tokens JWT |
 | `JWT_EXPIRES_IN` | Não              | `1h`                    | Validade do token (ex.: `1h`, `7d`)             |
 | `CORS_ORIGIN`    | Não              | `http://localhost:5173` | Origem permitida no CORS                        |
+| `PORT`           | Não              | `3000`                  | Porta HTTP da API                               |
+| `TRUST_PROXY`    | Não              | —                       | Hops de proxy confiáveis (ex.: `1`)             |
 | `ADMIN_NAME`     | Sim, para o seed | —                       | Nome do administrador inicial                   |
 | `ADMIN_EMAIL`    | Sim, para o seed | —                       | E-mail do administrador inicial                 |
 | `ADMIN_PASSWORD` | Sim, para o seed | —                       | Senha do administrador inicial                  |
 
-> A API atualmente escuta na porta `3000` de forma fixa no código (`src/app.ts`). Não existe variável `PORT`.
+> A API usa `PORT` (padrão `3000`). Em produção atrás de um proxy reverso, configure `TRUST_PROXY` para o rate limit usar o IP real do cliente.
 
 ### Web (`apps/web/.env`)
 
@@ -180,12 +183,13 @@ VITE_API_URL=/api
 | `npm run format`       | Formata os arquivos com Prettier                               |
 | `npm run format:check` | Verifica a formatação sem alterar arquivos                     |
 | `npm run build`        | Compila API e Web                                              |
+| `npm run dev`          | Sobe API e Web em paralelo                                     |
+| `npm run dev:api`      | Sobe somente a API em modo watch                               |
+| `npm run dev:web`      | Sobe somente o Web (Vite)                                      |
 | `npm test`             | Executa os testes disponíveis nos workspaces (atualmente, API) |
 | `npm run db:up`        | Sobe o PostgreSQL via Docker Compose                           |
 | `npm run db:down`      | Derruba os containers                                          |
 | `npm run db:logs`      | Acompanha os logs do PostgreSQL                                |
-
-> O script `npm run dev` da raiz está configurado como `next dev` e **não orquestra** os aplicativos deste monorepo. Para desenvolvimento, use os comandos por workspace mostrados acima.
 
 ### API
 
@@ -311,7 +315,6 @@ npm run format:check
 
 - Paginação e busca server-side nas listagens.
 - Documentação OpenAPI/Swagger para a API.
-- Refresh token, revogação de sessão e rate limiting no login.
+- Refresh token e revogação centralizada de sessão.
 - Auditoria de alterações em prontuários e agendamentos.
 - Ampliação da suíte de testes automatizados.
-- Script raiz para orquestrar API e Web em um único comando.
