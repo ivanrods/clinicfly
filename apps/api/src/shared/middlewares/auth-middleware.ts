@@ -26,10 +26,10 @@ const authMiddleware = async (
   _res: Response,
   next: NextFunction,
 ) => {
-  const token = req.headers.authorization?.split(' ')[1];
+  const [scheme, token] = req.headers.authorization?.split(' ') ?? [];
 
-  if (!token) {
-    return next(new AppError('No token provided', 401));
+  if (scheme?.toLowerCase() !== 'bearer' || !token) {
+    return next(new AppError('Token não informado', 401));
   }
 
   let decoded: string | JwtPayload;
@@ -37,17 +37,17 @@ const authMiddleware = async (
   try {
     decoded = jwt.verify(token, process.env.JWT_SECRET as string);
   } catch {
-    return next(new AppError('Invalid token', 401));
+    return next(new AppError('Token inválido', 401));
   }
 
   if (!isAuthPayload(decoded)) {
-    return next(new AppError('Invalid token', 401));
+    return next(new AppError('Token inválido', 401));
   }
 
   const user = await User.findByPk(decoded.id);
 
   if (!user || user.email !== decoded.email || user.role !== decoded.role) {
-    return next(new AppError('Invalid token', 401));
+    return next(new AppError('Token inválido', 401));
   }
 
   let doctorId: number | undefined;
@@ -66,7 +66,7 @@ const authMiddleware = async (
     }
 
     if (doctor.id !== decoded.doctorId) {
-      return next(new AppError('Invalid token', 401));
+      return next(new AppError('Token inválido', 401));
     }
 
     doctorId = doctor.id;

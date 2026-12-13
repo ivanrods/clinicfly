@@ -1,10 +1,10 @@
 // src/app.ts
 import "dotenv/config";
+import querystring from "querystring";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import hpp from "hpp";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 
 // src/modules/auth/routes/auth-routes.ts
 import { Router } from "express";
@@ -428,22 +428,22 @@ function isAuthPayload(payload) {
   return typeof payload.id === "number" && typeof payload.email === "string" && isUserRole(payload.role) && (payload.doctorId === void 0 || typeof payload.doctorId === "number");
 }
 var authMiddleware = async (req, _res, next) => {
-  const token = req.headers.authorization?.split(" ")[1];
-  if (!token) {
-    return next(new AppError("No token provided", 401));
+  const [scheme, token] = req.headers.authorization?.split(" ") ?? [];
+  if (scheme?.toLowerCase() !== "bearer" || !token) {
+    return next(new AppError("Token n\xE3o informado", 401));
   }
   let decoded;
   try {
     decoded = jwt2.verify(token, process.env.JWT_SECRET);
   } catch {
-    return next(new AppError("Invalid token", 401));
+    return next(new AppError("Token inv\xE1lido", 401));
   }
   if (!isAuthPayload(decoded)) {
-    return next(new AppError("Invalid token", 401));
+    return next(new AppError("Token inv\xE1lido", 401));
   }
   const user = await user_default.findByPk(decoded.id);
   if (!user || user.email !== decoded.email || user.role !== decoded.role) {
-    return next(new AppError("Invalid token", 401));
+    return next(new AppError("Token inv\xE1lido", 401));
   }
   let doctorId;
   if (user.role === "DOCTOR") {
@@ -457,7 +457,7 @@ var authMiddleware = async (req, _res, next) => {
       return next(new AppError("M\xE9dico inativo", 403));
     }
     if (doctor.id !== decoded.doctorId) {
-      return next(new AppError("Invalid token", 401));
+      return next(new AppError("Token inv\xE1lido", 401));
     }
     doctorId = doctor.id;
   }
@@ -514,6 +514,20 @@ var patient_routes_default = router2;
 // src/shared/middlewares/error-middleware.ts
 import { ZodError } from "zod";
 import { UniqueConstraintError } from "sequelize";
+function getHttpError(err) {
+  if (typeof err !== "object" || err === null) {
+    return null;
+  }
+  const candidate = err;
+  const status = typeof candidate.status === "number" ? candidate.status : typeof candidate.statusCode === "number" ? candidate.statusCode : null;
+  if (status === null) {
+    return null;
+  }
+  return {
+    status,
+    ...typeof candidate.type === "string" ? { type: candidate.type } : {}
+  };
+}
 function errorMiddleware(err, _req, res, _next) {
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({ message: err.message });
@@ -529,6 +543,16 @@ function errorMiddleware(err, _req, res, _next) {
   }
   if (err instanceof UniqueConstraintError) {
     return res.status(409).json({ message: "Registro j\xE1 cadastrado" });
+  }
+  const httpError = getHttpError(err);
+  if (httpError && httpError.status >= 400 && httpError.status < 500) {
+    if (httpError.type === "entity.too.large") {
+      return res.status(413).json({ message: "Requisi\xE7\xE3o muito grande" });
+    }
+    if (httpError.type === "entity.parse.failed") {
+      return res.status(400).json({ message: "JSON inv\xE1lido" });
+    }
+    return res.status(httpError.status).json({ message: "Requisi\xE7\xE3o inv\xE1lida" });
   }
   console.error(err);
   return res.status(500).json({ message: "Erro interno do servidor" });
@@ -554,15 +578,20 @@ function sanitizeObject(obj) {
     obj[key] = sanitizeValue(obj[key]);
   }
 }
+function sanitizeQuery(query) {
+  const sanitized = {};
+  for (const [key, value] of Object.entries(query)) {
+    const singleValue = Array.isArray(value) ? value.at(-1) : value;
+    sanitized[key] = sanitizeValue(singleValue);
+  }
+  return sanitized;
+}
 function xssSanitize(req, _res, next) {
   if (req.body && typeof req.body === "object") {
     req.body = sanitizeValue(req.body);
   }
   if (req.params && typeof req.params === "object") {
     sanitizeObject(req.params);
-  }
-  if (req.query && typeof req.query === "object") {
-    sanitizeObject(req.query);
   }
   next();
 }
@@ -1816,11 +1845,23 @@ medical_record_default.belongsTo(appointment_default, {
 
 // src/app.ts
 var app = express();
+var port = Number(process.env.PORT) || 3e3;
 var corsOrigin = process.env.CORS_ORIGIN ?? "http://localhost:5173";
+var trustProxy = process.env.TRUST_PROXY;
+if (trustProxy === "true") {
+  app.set("trust proxy", 1);
+} else if (trustProxy) {
+  const hops = Number(trustProxy);
+  app.set("trust proxy", Number.isInteger(hops) ? hops : trustProxy);
+}
+app.set(
+  "query parser",
+  (rawQuery) => sanitizeQuery(querystring.parse(rawQuery))
+);
 var apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1e3,
   // 15 minutos
-  limit: 100,
+  limit: 300,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { message: "Muitas requisi\xE7\xF5es. Tente novamente mais tarde." }
@@ -1844,13 +1885,12 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"]
   })
 );
-app.use(express.json({ limit: "10kb" }));
-app.use(hpp());
-app.use(xssSanitize);
-app.use(apiLimiter);
 app.get("/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
+app.use(apiLimiter);
+app.use(express.json({ limit: "10kb" }));
+app.use(xssSanitize);
 app.use("/login", authLimiter);
 app.use(auth_routes_default);
 app.use("/users", user_routes_default);
@@ -1858,7 +1898,10 @@ app.use("/patients", patient_routes_default);
 app.use("/doctors", doctor_routes_default);
 app.use("/appointments", appointment_routes_default);
 app.use("/medical-records", medical_record_routes_default);
+app.use((_req, res) => {
+  res.status(404).json({ message: "Rota n\xE3o encontrada" });
+});
 app.use(errorMiddleware);
-app.listen(3e3, () => {
-  console.log("Server is running on port 3000");
+app.listen(port, () => {
+  console.log(`Server is running on port ${port}`);
 });

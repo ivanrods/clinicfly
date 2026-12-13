@@ -115,6 +115,8 @@ Edite `apps/api/.env`:
 
 ```dotenv
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/clinicfly
+PORT=3000
+TRUST_PROXY=
 JWT_SECRET=troque-por-um-segredo-forte
 JWT_EXPIRES_IN=1h
 CORS_ORIGIN=http://localhost:5173
@@ -132,11 +134,13 @@ ADMIN_PASSWORD=troque-esta-senha
 | `JWT_SECRET`     | Sim              | —                       | Segredo de assinatura/validação do JWT                  |
 | `JWT_EXPIRES_IN` | Não              | `1h`                    | Expiração do token (formato aceito pelo `jsonwebtoken`) |
 | `CORS_ORIGIN`    | Não              | `http://localhost:5173` | Origem única permitida no CORS                          |
+| `PORT`           | Não              | `3000`                  | Porta HTTP da API                                       |
+| `TRUST_PROXY`    | Não              | —                       | Hops de proxy confiáveis (ex.: `1`)                     |
 | `ADMIN_NAME`     | Sim, para o seed | —                       | Nome do admin inicial                                   |
 | `ADMIN_EMAIL`    | Sim, para o seed | —                       | E-mail do admin inicial                                 |
 | `ADMIN_PASSWORD` | Sim, para o seed | —                       | Senha do admin inicial                                  |
 
-> A porta HTTP é fixa em `3000` (`src/app.ts`). A API não usa prefixo `/api`; o proxy do Vite no front remove esse prefixo em desenvolvimento.
+> A porta HTTP vem de `PORT` (padrão `3000`). A API não usa prefixo `/api`; o proxy do Vite no front remove esse prefixo em desenvolvimento.
 
 ## Execução
 
@@ -948,7 +952,7 @@ npm start --workspace=api
 
 O build gera `dist/app.js` em formato ESM. Para produção:
 
-1. Configure `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` e `CORS_ORIGIN`.
+1. Configure `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN`, `PORT` e, se houver proxy reverso, `TRUST_PROXY`.
 2. Execute as migrations no banco de destino.
 3. Rode o seed do administrador apenas no primeiro provisionamento.
 4. Exponha a API atrás de um proxy reverso com HTTPS.
@@ -961,6 +965,9 @@ O build gera `dist/app.js` em formato ESM. Para produção:
 - O papel e o vínculo do médico são revalidados no banco a cada requisição autenticada.
 - O token tem validade configurável via `JWT_EXPIRES_IN`.
 - O sistema não possui cadastro público de usuários.
+- Headers de segurança via Helmet e CORS restrito à origem configurada.
+- Rate limit global e limite mais rígido no `/login`.
+- Limite de payload JSON e sanitização de body/params/query contra XSS e HTTP Parameter Pollution.
 
 ## Solução de problemas
 
@@ -979,8 +986,7 @@ O build gera `dist/app.js` em formato ESM. Para produção:
 
 - Sem paginação, ordenação configurável ou busca server-side nas listagens.
 - Sem documentação OpenAPI/Swagger.
-- Sem refresh token, revogação centralizada de sessão ou rate limiting no login.
+- Sem refresh token ou revogação centralizada de sessão.
 - Sem transações explícitas nas operações compostas; a verificação de conflito de agenda é feita na camada de serviço e não por constraint de exclusão no banco.
 - Sem trilha de auditoria para alterações em prontuários e agendamentos.
 - Cobertura de testes ainda inicial.
-- Porta HTTP fixa em `3000`.
